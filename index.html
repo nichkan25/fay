@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมตอบคำถามคำเป็นคำตาย 20 ข้อ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Krub:wght@400;600;700&family=Mitr:wght@400;600&display=swap');
+
+        body {
+            font-family: 'Krub', sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            font-family: 'Mitr', sans-serif;
+            color: #2c3e50;
+            margin-top: 0;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+
+        .timer {
+            color: #e74c3c;
+            font-size: 1.2rem;
+        }
+
+        .word-display {
+            font-family: 'Mitr', sans-serif;
+            font-size: 3rem;
+            color: #2c3e50;
+            margin: 40px 0;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px dashed #bdc3c7;
+        }
+
+        .btn-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            font-family: 'Mitr', sans-serif;
+            font-size: 1.2rem;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .btn-alive {
+            background-color: #2ecc71;
+        }
+
+        .btn-alive:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-dead {
+            background-color: #e74c3c;
+        }
+
+        .btn-dead:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-start {
+            background-color: #3498db;
+            width: 100%;
+            font-size: 1.4rem;
+        }
+
+        .btn-start:hover {
+            background-color: #2980b9;
+        }
+
+        .score-board {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .hide {
+            display: none !important;
+        }
+
+        .feedback {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 30px;
+        }
+        .correct { color: #2ecc71; }
+        .incorrect { color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div id="start-screen">
+        <h1>⚡ เกมตอบคำถาม<br>คำเป็นคำตาย</h1>
+        <p>คุณมีเวลาตอบข้อละ <strong>10 วินาที</strong> ทั้งหมด <strong>20 ข้อ</strong></p>
+        <button class="btn-start" onclick="startGame()">เริ่มเล่นเกมเลย!</button>
+    </div>
+
+    <div id="game-screen" class="hide">
+        <div class="status-bar">
+            <div>ข้อที่: <span id="question-number">1</span>/20</div>
+            <div class="timer">⏰ เวลาเหลือ: <span id="time-left">10</span> วิ</div>
+        </div>
+        
+        <div class="word-display" id="word-to-guess">คำศัพท์</div>
+
+        <div class="btn-container">
+            <button class="btn-alive" onclick="checkAnswer('alive')">คำเป็น</button>
+            <button class="btn-dead" onclick="checkAnswer('dead')">คำตาย</button>
+        </div>
+
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="hide">
+        <h1>🎉 จบเกมแล้ว! 🎉</h1>
+        <div class="score-board">
+            คะแนนที่คุณได้: <span id="final-score" style="color:#3498db; font-weight:bold;">0</span> / 20
+        </div>
+        <p id="evaluation-text"></p>
+        <button class="btn-start" onclick="restartGame()">เล่นใหม่อีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+    // คลังคำศัพท์ 20 ข้อ (คำเป็น-คำตาย)
+    const questions = [
+        { word: "นอน", type: "alive" }, // แม่กน (คำเป็น)
+        { word: "นก", type: "dead" },   // แม่กก (คำตาย)
+        { word: "แมว", type: "alive" }, // แม่เกอว (คำเป็น)
+        { word: "มด", type: "dead" },   // แม่กด (คำตาย)
+        { word: "ลม", type: "alive" },  // แม่กม (คำเป็น)
+        { word: "กราบ", type: "dead" }, // แม่กบ (คำตาย)
+        { word: "ปลา", type: "alive" }, // สระเสียงยาว (คำเป็น)
+        { word: "กะทิ", type: "dead" }, // สระเสียงสั้น (คำตาย)
+        { word: "โวยวาย", type: "alive" }, // แม่เกย (คำเป็น)
+        { word: "กระโดด", type: "dead" }, // แม่กด (คำตาย)
+        { word: "ดาว", type: "alive" },  // แม่เกอว (คำเป็น)
+        { word: "เป็ด", type: "dead" },  // แม่กด (คำตาย)
+        { word: "ร้องเพลง", type: "alive" }, // แม่กง (คำเป็น)
+        { word: "ผัก", type: "dead" },   // แม่กก (คำตาย)
+        { word: "ใจดี", type: "alive" }, // สระเสียงยาว/อำไอใอเอา (คำเป็น)
+        { word: "โต๊ะ", type: "dead" },  // สระเสียงสั้น (คำตาย)
+        { word: "ขุนนาง", type: "alive" }, // แม่กน/กง (คำเป็น)
+        { word: "สะพาน", type: "alive" }, // แม่กน (คำเป็น)
+        { word: "กระดาษ", type: "dead" }, // แม่กด (คำตาย)
+        { word: "เมฆ", type: "dead" }    // สะกดด้วย ค (แม่กก - คำตาย)
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 10;
+    let canAnswer = true;
+
+    function startGame() {
+        // สลับสับเปลี่ยนคำถามเพื่อไม่ให้ซ้ำลำดับเดิม
+        questions.sort(() => Math.random() - 0.5);
+        currentQuestionIndex = 0;
+        score = 0;
+        
+        document.getElementById("start-screen").classList.add("hide");
+        document.getElementById("end-screen").classList.add("hide");
+        document.getElementById("game-screen").classList.remove("hide");
+        
+        showQuestion();
+    }
+
+    function showQuestion() {
+        canAnswer = true;
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("feedback").className = "feedback";
+        
+        if (currentQuestionIndex < 20) {
+            document.getElementById("question-number").innerText = currentQuestionIndex + 1;
+            document.getElementById("word-to-guess").innerText = questions[currentQuestionIndex].word;
+            
+            timeLeft = 10;
+            document.getElementById("time-left").innerText = timeLeft;
+            
+            clearInterval(timer);
+            timer = setInterval(updateTimer, 1000);
+        } else {
+            endGame();
+        }
+    }
+
+    function updateTimer() {
+        timeLeft--;
+        document.getElementById("time-left").innerText = timeLeft;
+        
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            checkAnswer("timeout"); // หมดเวลา ถือว่าตอบผิด
+        }
+    }
+
+    function checkAnswer(userAnswer) {
+        if (!canAnswer) return;
+        canAnswer = false;
+        clearInterval(timer);
+
+        const correctAnswer = questions[currentQuestionIndex].type;
+        const feedbackElement = document.getElementById("feedback");
+
+        if (userAnswer === correctAnswer) {
+            score++;
+            feedbackElement.innerText = "ถูกต้อง! 🎉";
+            feedbackElement.className = "feedback correct";
+        } else if (userAnswer === "timeout") {
+            feedbackElement.innerText = `หมดเวลา! คำตอบคือ "${correctAnswer === 'alive' ? 'คำเป็น' : 'คำตาย'}"`;
+            feedbackElement.className = "feedback incorrect";
+        } else {
+            feedbackElement.innerText = `ผิดจ้า! คำตอบคือ "${correctAnswer === 'alive' ? 'คำเป็น' : 'คำตาย'}"`;
+            feedbackElement.className = "feedback incorrect";
+        }
+
+        // รอ 1.5 วินาทีก่อนขึ้นข้อถัดไปเพื่อให้ผู้เล่นเห็นเฉลย
+        setTimeout(() => {
+            currentQuestionIndex++;
+            showQuestion();
+        }, 1500);
+    }
+
+    function endGame() {
+        document.getElementById("game-screen").classList.add("hide");
+        document.getElementById("end-screen").classList.remove("hide");
+        document.getElementById("final-score").innerText = score;
+
+        const evalText = document.getElementById("evaluation-text");
+        if (score >= 16) {
+            evalText.innerText = "ยอดเยี่ยมมาก! คุณคือสุดยอดเซียนภาษาไทยตัวจริง 👑";
+            evalText.style.color = "#2ecc71";
+        } else if (score >= 10) {
+            evalText.innerText = "เก่งมาก! ผ่านเกณฑ์แบบสบาย ๆ ทบทวนอีกนิดเก่งขึ้นอีกแน่นอน 👍";
+            evalText.style.color = "#3498db";
+        } else {
+            evalText.innerText = "พยายามอีกนิดนะ! ลองกลับไปดูสูตรลัดจำ 'นมยวง' กับ 'กบด' ดูนะ 📖";
+            evalText.style.color = "#e74c3c";
+        }
+    }
+
+    function restartGame() {
+        startGame();
+    }
+</script>
+
+</body>
+</html>
